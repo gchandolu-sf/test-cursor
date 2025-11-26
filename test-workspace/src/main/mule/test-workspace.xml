@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:kafka="http://www.mulesoft.org/schema/mule/kafka"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/kafka http://www.mulesoft.org/schema/mule/kafka/current/mule-kafka.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config"
+		doc:name="HTTP Listener config"
+		doc:id="2bf48bdf-73b0-4724-8ec8-28605b20f4ae">
+		<http:listener-connection host="0.0.0.0"
+			port="8081" />
+	</http:listener-config>
+	<kafka:producer-config
+		name="Apache_Kafka_Producer_configuration"
+		doc:name="Apache Kafka Producer configuration"
+		doc:id="33a42651-40eb-4b02-bc5f-f17da71fc590">
+		<kafka:producer-plaintext-connection>
+			<kafka:bootstrap-servers>
+				<kafka:bootstrap-server
+					value="localhost:9092" />
+			</kafka:bootstrap-servers>
+		</kafka:producer-plaintext-connection>
+	</kafka:producer-config>
+	<kafka:consumer-config
+		name="Apache_Kafka_Consumer_configuration"
+		doc:name="Apache Kafka Consumer configuration"
+		doc:id="7924f8d1-6a48-46c5-b3ee-c0365bf69597">
+		<kafka:consumer-plaintext-connection
+			groupId="test-consumer-group" autoOffsetReset="EARLIEST">
+			<kafka:bootstrap-servers>
+				<kafka:bootstrap-server
+					value="localhost:9092" />
+			</kafka:bootstrap-servers>
+			<kafka:topic-patterns>
+				<kafka:topic-pattern value="test-topic" />
+			</kafka:topic-patterns>
+		</kafka:consumer-plaintext-connection>
+	</kafka:consumer-config>
+	<kafka:consumer-config
+		name="inventory-group-consumer_configuration"
+		doc:name="Apache Kafka Consumer configuration"
+		doc:id="bc691e7b-3e48-45d6-abd9-7488d485f78d">
+		<kafka:consumer-plaintext-connection
+			groupId="inventory-group">
+			<kafka:bootstrap-servers>
+				<kafka:bootstrap-server
+					value="localhost:9092" />
+			</kafka:bootstrap-servers>
+			<kafka:topic-patterns>
+				<kafka:topic-pattern value="orders" />
+			</kafka:topic-patterns>
+		</kafka:consumer-plaintext-connection>
+	</kafka:consumer-config>
+	<kafka:consumer-config
+		name="billing-group-consumer_configuration"
+		doc:name="Apache Kafka Consumer configuration"
+		doc:id="95568600-079a-4a7c-bdea-81334f243a80">
+		<kafka:consumer-plaintext-connection
+			groupId="billing-group">
+			<kafka:bootstrap-servers>
+				<kafka:bootstrap-server
+					value="localhost:9092" />
+			</kafka:bootstrap-servers>
+			<kafka:topic-patterns>
+				<kafka:topic-pattern value="orders" />
+			</kafka:topic-patterns>
+		</kafka:consumer-plaintext-connection>
+	</kafka:consumer-config>
+	<kafka:consumer-config
+		name="crm-group-consumer_configuration"
+		doc:name="Apache Kafka Consumer configuration"
+		doc:id="f9730995-23d7-4aeb-9d50-ba2bf1a3c7ef">
+		<kafka:consumer-plaintext-connection
+			groupId="crm-group">
+			<kafka:bootstrap-servers>
+				<kafka:bootstrap-server
+					value="localhost:9092" />
+			</kafka:bootstrap-servers>
+			<kafka:topic-patterns>
+				<kafka:topic-pattern value="orders" />
+			</kafka:topic-patterns>
+		</kafka:consumer-plaintext-connection>
+	</kafka:consumer-config>
+	<kafka:consumer-config
+		name="orders-parallel-consumer-configuration"
+		doc:name="Apache Kafka Consumer configuration"
+		doc:id="762cb235-88e4-46e1-8dda-c85ce8e8e550">
+		<kafka:consumer-plaintext-connection
+			groupId="orders-parallel-group" autoOffsetReset="EARLIEST">
+			<kafka:bootstrap-servers>
+				<kafka:bootstrap-server
+					value="localhost:9092" />
+			</kafka:bootstrap-servers>
+			<kafka:topic-patterns>
+				<kafka:topic-pattern value="orders" />
+			</kafka:topic-patterns>
+		</kafka:consumer-plaintext-connection>
+	</kafka:consumer-config>
+	<flow name="test-workspaceFlow1" doc:id="34928b10-35b3-4662-b490-be6bf8814fae" >
+		<http:listener doc:name="Listener" doc:id="6089322c-d75f-46e1-87bf-54baab678215" config-ref="HTTP_Listener_config" path="consume" />
+		<kafka:consume doc:name="Consume" doc:id="eef9774e-38d2-4189-9b4d-ce3b137cc498" pollTimeout="3" pollTimeoutTimeUnit="MINUTES" config-ref="Apache_Kafka_Consumer_configuration"/>
+		<ee:transform doc:name="Transform Message" doc:id="5a9b2596-72d6-4b5d-a4c6-042a3fca0f44" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="test-workspaceFlow2" doc:id="3e55bde7-3236-47ed-a4b2-ead72d5a8548" >
+		<kafka:batch-message-listener doc:name="Batch message listener" doc:id="f006d01d-a68e-43f9-a839-07299ca98932" config-ref="Apache_Kafka_Consumer_configuration" ackMode="AUTO"/>
+		<logger level="INFO" doc:name="Logger" doc:id="89977b53-9d56-4be1-9647-2a79ed228906" message="#[output application/json --- payload]"/>
+	</flow>
+	<flow name="test-workspaceFlow" doc:id="21c9c212-3d1d-480f-a25f-71e611ded91e" >
+		<http:listener doc:name="Listener" doc:id="ae053288-05c9-4d19-9c4c-f6f808fa1a6f" config-ref="HTTP_Listener_config" path="publish" />
+		<foreach doc:name="For Each" doc:id="c83d60f0-12ef-4e19-b01d-9671862446fe" >
+			<kafka:publish doc:name="Publish" doc:id="dd8de911-121f-41a2-8d8d-6dba49d1feac" topic="test-topic" partition="0" key="#[payload.key as String]" config-ref="Apache_Kafka_Producer_configuration">
+			<kafka:message><![CDATA[#[payload.message]]]></kafka:message>
+		</kafka:publish>
+		</foreach>
+		<logger level="INFO" doc:name="Logger" doc:id="d1a574ad-6ff3-458a-a708-c2095ae30804" message="#[payload]"/>
+		<ee:transform doc:name="Transform Message" doc:id="492467ef-2312-45fc-9201-e4e0480bb2e5" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<!-- [STUDIO:"inventory-consumer"]<flow name="inventory-consumer">
+    <kafka:message-listener doc:name="Message listener" doc:id="144228f8-f20d-4723-92bb-4fdf47854d6d" config-ref="inventory-group-consumer_configuration" pollTimeout="2" pollTimeoutTimeUnit="HOURS" ackMode="AUTO"/>
+    
+    <logger level="INFO" message="Inventory Consumer Received: #[payload&#93;"/>
+</flow> [STUDIO] -->
+<!-- [STUDIO:"billing-consumer"]<flow name="billing-consumer">
+    
+    <kafka:message-listener doc:name="Message listener" doc:id="c5089acb-3d3f-4650-a9c3-709aa82a8770" config-ref="billing-group-consumer_configuration" pollTimeout="2" pollTimeoutTimeUnit="HOURS" ackMode="AUTO"/>
+		<logger level="INFO" message="Billing Consumer Received: #[payload&#93;"/>
+</flow> [STUDIO] -->
+	<!-- [STUDIO:"crm-consumer"]<flow name="crm-consumer" doc:id="56173e8e-a4af-4cf1-88f3-e32eadb9f0d1" >
+		<kafka:message-listener doc:name="Message listener" doc:id="6f4f811b-faa5-46ad-a7a4-13c92e931b2f" config-ref="crm-group-consumer_configuration" pollTimeout="2" pollTimeoutTimeUnit="HOURS" ackMode="AUTO" />
+		<logger level="INFO" doc:name="Logger" doc:id="d0e797f2-b916-4e22-870a-66b476b5590d" message="CRM Consumer Received: #[payload&#93;" />
+	</flow> [STUDIO] -->
+	<flow name="parallel-consumer-1">
+    <kafka:message-listener 
+        config-ref="orders-parallel-consumer-configuration"
+        ackMode="AUTO"/>
+        
+    <logger level="INFO" 
+            message="Parallel Consumer 1 → Partition #[attributes.partition] → #[payload]"/>
+</flow>
+<flow name="parallel-consumer-2">
+    <kafka:message-listener 
+        config-ref="orders-parallel-consumer-configuration"
+        ackMode="AUTO"/>
+        
+    <logger level="INFO" 
+            message="Parallel Consumer 2 → Partition #[attributes.partition] → #[payload]"/>
+</flow>
+<flow name="parallel-consumer-3">
+    <kafka:message-listener 
+        config-ref="orders-parallel-consumer-configuration"
+        ackMode="AUTO"/>
+        
+    <logger level="INFO" 
+            message="Parallel Consumer 3 → Partition #[attributes.partition] → #[payload]"/>
+</flow>
+</mule>
